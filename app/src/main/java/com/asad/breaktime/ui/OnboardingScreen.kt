@@ -277,6 +277,10 @@ fun SetupContent(
     Spacer(Modifier.height(16.dp))
     if (lockOn) {
         LockOnCard()
+        if (isXiaomi()) {
+            Spacer(Modifier.height(12.dp))
+            XiaomiPopupCard()
+        }
         return
     }
     if (!consented) {
@@ -375,6 +379,42 @@ private fun DisclosurePoint(title: String, body: String) {
     Column {
         Text(title, style = MaterialTheme.typography.titleSmall, color = Palette.DeepPine)
         Text(body, style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+    }
+}
+
+/** Xiaomi, Redmi and POCO phones hide the break screen unless background pop-ups are allowed. */
+fun isXiaomi(): Boolean =
+    Build.MANUFACTURER.lowercase() in setOf("xiaomi", "redmi", "poco")
+
+@Composable
+private fun XiaomiPopupCard() {
+    val context = LocalContext.current
+    AppCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("One more step on Xiaomi", style = MaterialTheme.typography.titleSmall, color = Palette.DeepPine)
+            Text(
+                "To show the break screen, open Other permissions and allow \"Display pop-up windows while running in the background\".",
+                style = MaterialTheme.typography.bodySmall,
+                color = Palette.Muted,
+            )
+            Spacer(Modifier.height(4.dp))
+            LinkPill("Open permissions") { openXiaomiPermissions(context) }
+        }
+    }
+}
+
+private fun openXiaomiPermissions(context: Context) {
+    val miui = Intent("miui.intent.action.APP_PERM_EDITOR")
+        .setClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity")
+        .putExtra("extra_pkgname", context.packageName)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    try {
+        context.startActivity(miui)
+    } catch (e: Exception) {
+        context.startActivity(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
     }
 }
 

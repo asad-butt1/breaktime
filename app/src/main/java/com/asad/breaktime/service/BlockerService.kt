@@ -26,6 +26,9 @@ class BlockerService : AccessibilityService() {
         // Alarms can be a few minutes late on a sleeping phone, so also catch a scheduled break here.
         if (!store.isBreakActive() && pkg in store.lockedApps) BreakScheduler.syncSchedules(this)
         if (store.isBreakActive() && pkg in store.lockedApps) {
+            // Leave the locked app first. This always works, even on phones (Xiaomi, Oppo, Vivo...)
+            // that stop apps from opening a screen from the background.
+            performGlobalAction(GLOBAL_ACTION_HOME)
             startActivity(
                 Intent(this, BlockActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
