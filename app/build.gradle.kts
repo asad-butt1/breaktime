@@ -14,14 +14,17 @@ android {
         applicationId = "com.asad.breaktime"
         minSdk = 26
         targetSdk = 36
-        versionCode = 14
-        versionName = "0.8.6"
+        versionCode = 15
+        versionName = "1.0.0"
 
         // AdMob. The App ID is always the real BreakTime one (it only identifies the app).
         // The ad unit is Google's TEST unit unless USE_REAL_ADS is true, so testers never
         // see or click real ads. Flip USE_REAL_ADS to true only for the public production release.
         manifestPlaceholders["admobAppId"] = "ca-app-pub-3984378567292938~4464314911"
         val useRealAds = false
+        // Launch build: no ads at all. Turn on (with useRealAds = true) in a later update,
+        // and update the "Contains ads" answer in Play Console at the same time.
+        buildConfigField("boolean", "ADS_ENABLED", "false")
         val adUnit = if (useRealAds) "ca-app-pub-3984378567292938/5077403488" else "ca-app-pub-3940256099942544/1033173712"
         buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"$adUnit\"")
 

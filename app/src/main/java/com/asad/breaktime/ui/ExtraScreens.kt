@@ -1,5 +1,7 @@
 package com.asad.breaktime.ui
 
+import com.asad.breaktime.BuildConfig
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -129,11 +131,11 @@ fun BreakCompleteContent(minutes: Int, streak: Int, onAnother: () -> Unit, onDon
 
 // ---------------------------------------------------------------- Premium
 
-private val PREMIUM_BENEFITS = listOf(
+private val PREMIUM_BENEFITS = listOfNotNull(
     "Unlimited locked apps",
     "Scheduled breaks, e.g. every evening",
     "Strict mode: breaks can't be ended early",
-    "No ads",
+    "No ads".takeIf { BuildConfig.ADS_ENABLED },
     "Support a small independent app",
 )
 

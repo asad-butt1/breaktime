@@ -36,7 +36,7 @@ object Ads {
      * then starts the ads SDK and loads the first ad.
      */
     fun init(activity: Activity) {
-        if (BreakStore.get(activity).isPremium) return
+        if (!BuildConfig.ADS_ENABLED || BreakStore.get(activity).isPremium) return
         val consent = UserMessagingPlatform.getConsentInformation(activity)
         consent.requestConsentInfoUpdate(
             activity,
@@ -53,7 +53,7 @@ object Ads {
     }
 
     /** True when the user must be offered a way to change their ad choices (shown in Premium screen). */
-    fun privacyOptionsRequired(context: Context): Boolean =
+    fun privacyOptionsRequired(context: Context): Boolean = BuildConfig.ADS_ENABLED &&
         UserMessagingPlatform.getConsentInformation(context).privacyOptionsRequirementStatus ==
             ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
 
@@ -90,7 +90,7 @@ object Ads {
     fun showBreakStartAd(activity: Activity, onDone: () -> Unit) {
         val ad = interstitial
         val now = System.currentTimeMillis()
-        if (BreakStore.get(activity).isPremium || ad == null || now - lastShownAt < COOLDOWN_MS) {
+        if (!BuildConfig.ADS_ENABLED || BreakStore.get(activity).isPremium || ad == null || now - lastShownAt < COOLDOWN_MS) {
             onDone()
             return
         }
