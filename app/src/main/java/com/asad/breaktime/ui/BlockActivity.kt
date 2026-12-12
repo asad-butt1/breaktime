@@ -49,6 +49,11 @@ import java.util.Date
  */
 class BlockActivity : ComponentActivity() {
 
+    override fun onResume() {
+        super.onResume()
+        lastResumedAt = System.currentTimeMillis()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -108,6 +113,8 @@ class BlockActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_PACKAGE = "package"
+        /** When the break screen last came to the front; the lock service uses it to check it really appeared. */
+        @Volatile var lastResumedAt = 0L
     }
 }
 

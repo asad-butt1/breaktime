@@ -4,6 +4,8 @@ import android.accessibilityservice.AccessibilityService
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import com.asad.breaktime.data.BreakStore
@@ -16,9 +18,13 @@ import com.asad.breaktime.ui.MainActivity
  */
 class BlockerService : AccessibilityService() {
 
+    private val handler = Handler(Looper.getMainLooper())
+    @Volatile private var lastForegroundPkg: String? = null
+
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
+        lastForegroundPkg = pkg
         if (pkg == packageName) return
 
         BreakScheduler.finishIfDue(this)
@@ -26,9 +32,15 @@ class BlockerService : AccessibilityService() {
         // Alarms can be a few minutes late on a sleeping phone, so also catch a scheduled break here.
         if (!store.isBreakActive() && pkg in store.lockedApps) BreakScheduler.syncSchedules(this)
         if (store.isBreakActive() && pkg in store.lockedApps) {
-            // Leave the locked app first. This always works, even on phones (Xiaomi, Oppo, Vivo...)
-            // that stop apps from opening a screen from the background.
-            performGlobalAction(GLOBAL_ACTION_HOME)
+            // Show the break screen. Some phones (Xiaomi, Oppo, Vivo...) silently stop it from
+            // opening; if it hasn't appeared shortly after, leave the locked app via Home instead.
+            // (Pressing Home first would make Android hold back the break screen on every phone.)
+            val requestedAt = System.currentTimeMillis()
+            handler.postDelayed({
+                if (BlockActivity.lastResumedAt < requestedAt && lastForegroundPkg == pkg) {
+                    performGlobalAction(GLOBAL_ACTION_HOME)
+                }
+            }, 1200)
             startActivity(
                 Intent(this, BlockActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
