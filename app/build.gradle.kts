@@ -14,8 +14,8 @@ android {
         applicationId = "com.asad.breaktime"
         minSdk = 26
         targetSdk = 36
-        versionCode = 15
-        versionName = "1.0.0"
+        versionCode = 16
+        versionName = "1.0.1"
 
         // AdMob. The App ID is always the real BreakTime one (it only identifies the app).
         // The ad unit is Google's TEST unit unless USE_REAL_ADS is true, so testers never
@@ -79,6 +79,7 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("com.android.billingclient:billing:8.0.0")
+    implementation("com.google.android.play:review:2.0.2")
     // The ads SDK pulls in an old androidx.fragment (1.1.0) that Play flags as outdated.
     implementation("androidx.fragment:fragment-ktx:1.8.5")
     implementation("com.google.android.gms:play-services-ads:23.6.0")

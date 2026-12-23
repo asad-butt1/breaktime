@@ -184,6 +184,13 @@ class BreakStore private constructor(context: Context) {
     }
 
     /** Minutes of a just-finished break whose "Break complete" screen hasn't been shown yet (0 = none). */
+    /** True once we've asked Google Play to show the in-app review box. We only ask once. */
+    var reviewAsked: Boolean
+        get() = prefs.getBoolean(KEY_REVIEW_ASKED, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_REVIEW_ASKED, value).apply()
+        }
+
     val pendingCelebration: Int get() = prefs.getInt(KEY_CELEBRATE, 0)
 
     fun clearCelebration() {
@@ -238,6 +245,7 @@ class BreakStore private constructor(context: Context) {
 
     companion object {
         private const val KEY_LOCKED = "locked_apps"
+        private const val KEY_REVIEW_ASKED = "review_asked"
         private const val KEY_END = "break_end"
         private const val KEY_START = "break_start"
         private const val KEY_MINUTES = "break_minutes"

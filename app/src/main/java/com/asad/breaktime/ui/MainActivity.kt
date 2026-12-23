@@ -85,6 +85,17 @@ private fun MainApp(store: BreakStore) {
     when {
         celebrate > 0 -> {
             val streak = remember(version) { store.currentStreak() }
+            // After the 3rd completed break, while the person is feeling good,
+            // ask Google Play to show its review box (once ever; Play may still skip it).
+            LaunchedEffect(Unit) {
+                if (!store.reviewAsked && store.history.count { it.completed } >= 3) {
+                    context.findActivity()?.let { activity ->
+                        store.reviewAsked = true
+                        Analytics.track(context, "review_prompt_requested")
+                        ReviewPrompt.show(activity)
+                    }
+                }
+            }
             BreakCompleteContent(
                 minutes = celebrate,
                 streak = streak,
