@@ -71,7 +71,7 @@ private val FINGER = listOf(
     FingerStop(1.3f, 150f, 158f), FingerStop(2.5f, 150f, 158f),
     FingerStop(3.3f, 150f, 114f), FingerStop(4.9f, 150f, 114f),
     FingerStop(5.7f, 205f, 78f), FingerStop(6.6f, 205f, 78f),
-    FingerStop(7.2f, 122f, 168f),
+    FingerStop(7.2f, 178f, 166f),
 )
 private val TAPS = listOf(1.6f, 3.8f, TAP_SWITCH, TAP_ALLOW)
 
