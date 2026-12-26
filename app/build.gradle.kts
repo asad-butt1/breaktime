@@ -15,7 +15,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 18
-        versionName = "1.1.1"
+        versionName = "1.2.0"
 
         // AdMob. The App ID is always the real BreakTime one (it only identifies the app).
         // The ad unit is Google's TEST unit unless USE_REAL_ADS is true, so testers never
