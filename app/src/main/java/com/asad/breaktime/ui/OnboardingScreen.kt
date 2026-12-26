@@ -242,6 +242,8 @@ fun SetupPage(
     onConsent: () -> Unit = {},
     /** Set when the person came here by tapping Start: the break they're waiting to begin, in minutes. */
     pendingMinutes: Int? = null,
+    /** Freezes the guide animation at one moment, for screenshots. */
+    guideAt: Float? = null,
 ) {
     val breakName = pendingMinutes?.let { "${formatDuration(it)} break" }
     OnboardingFrame(
@@ -259,7 +261,7 @@ fun SetupPage(
             }
         },
     ) {
-        SetupContent(lockOn, restricted, onOpenAccessibility, onOpenAppInfo, consented, onConsent, onLater, breakName)
+        SetupContent(lockOn, restricted, onOpenAccessibility, onOpenAppInfo, consented, onConsent, onLater, breakName, guideAt)
     }
 }
 
@@ -274,6 +276,7 @@ fun SetupContent(
     onConsent: () -> Unit = {},
     onDecline: () -> Unit = {},
     breakName: String? = null,
+    guideAt: Float? = null,
 ) {
     when {
         breakName == null -> ScreenTitle("Set up app lock", "One quick permission lets BreakTime pause the apps you choose.")
@@ -293,6 +296,11 @@ fun SetupContent(
         DisclosureCard(onAgree = onConsent, onDecline = onDecline)
         return
     }
+    if (!restricted) {
+        // Installed from Google Play: everything happens in Settings, opened by the big button.
+        SwitchGuide(guideAt)
+        return
+    }
     Row(
         Modifier
             .fillMaxWidth()
@@ -310,19 +318,11 @@ fun SetupContent(
     }
     Spacer(Modifier.height(12.dp))
 
-    val steps = if (restricted) {
-        listOf<Triple<String, String, Pair<String, () -> Unit>?>>(
-            Triple("Find BreakTime", "Open Accessibility → Installed apps → BreakTime app lock. If it says \"Restricted setting\", tap OK.", "Open Accessibility" to onOpenAccessibility),
-            Triple("Allow access if Android blocks it", "In App info, tap ⋮ at the top, then Allow restricted settings.", "Open app info" to onOpenAppInfo),
-            Triple("Turn on the app lock", "Go back to Accessibility and switch on BreakTime app lock.", "Open Accessibility" to onOpenAccessibility),
-        )
-    } else {
-        // Both steps happen on the same Settings screen, opened by the big button at the bottom.
-        listOf<Triple<String, String, Pair<String, () -> Unit>?>>(
-            Triple("Find BreakTime", "Tap the button below, then Installed apps → BreakTime app lock.", null),
-            Triple("Turn on the app lock", "Switch it on, then tap Allow. BreakTime opens again by itself.", null),
-        )
-    }
+    val steps = listOf(
+        Triple("Find BreakTime", "Open Accessibility → Installed apps → BreakTime app lock. If it says \"Restricted setting\", tap OK.", "Open Accessibility" to onOpenAccessibility),
+        Triple("Allow access if Android blocks it", "In App info, tap ⋮ at the top, then Allow restricted settings.", "Open app info" to onOpenAppInfo),
+        Triple("Turn on the app lock", "Go back to Accessibility and switch on BreakTime app lock.", "Open Accessibility" to onOpenAccessibility),
+    )
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         steps.forEachIndexed { i, (title, body, action) ->
@@ -338,10 +338,8 @@ fun SetupContent(
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(title, style = MaterialTheme.typography.titleSmall, color = Palette.DeepPine)
                         Text(body, style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
-                        if (action != null) {
-                            Spacer(Modifier.height(4.dp))
-                            LinkPill(action.first, action.second)
-                        }
+                        Spacer(Modifier.height(4.dp))
+                        LinkPill(action.first, action.second)
                     }
                 }
             }
