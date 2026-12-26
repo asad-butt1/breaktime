@@ -524,7 +524,7 @@ fun BreakActiveContent(
 
 /** Sage card with a suggestion on the left and a small landscape on the right. */
 @Composable
-fun TipCard(label: String, tip: String, modifier: Modifier = Modifier) {
+fun TipCard(label: String, tip: String, modifier: Modifier = Modifier, mood: SunMood = SunMood.Relaxed) {
     Row(
         modifier
             .fillMaxWidth()
@@ -545,11 +545,13 @@ fun TipCard(label: String, tip: String, modifier: Modifier = Modifier) {
         }
         Landscape(
             Modifier
-                .width(96.dp)
+                .width(116.dp)
                 .fillMaxHeight(),
-            sunX = 0.55f,
-            sunY = 0.3f,
+            sunX = 0.5f,
+            sunY = 0.38f,
             showBirds = false,
+            mood = mood,
+            sunScale = 1.75f,
         )
     }
 }

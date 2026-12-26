@@ -41,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -263,23 +264,40 @@ fun Landscape(
     sunY: Float = 0.36f,
     showPath: Boolean = false,
     showBirds: Boolean = true,
+    /** Gives the sun a face. Null keeps it a plain sun. */
+    mood: SunMood? = null,
+    sunScale: Float = 1f,
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     Box(modifier) {
-        Canvas(Modifier.fillMaxSize()) { drawLandscape(sunX, sunY, showPath, showBirds) }
+        val time = rememberSunTime(mood)
+        // The time is read while drawing, so only the picture is redrawn, not the screen around it.
+        Canvas(Modifier.fillMaxSize().clipToBounds()) { drawLandscape(sunX, sunY, showPath, showBirds, mood, sunScale, time.value) }
         overlay()
     }
 }
 
-private fun DrawScope.drawLandscape(sunX: Float, sunY: Float, showPath: Boolean, showBirds: Boolean) {
+private fun DrawScope.drawLandscape(
+    sunX: Float,
+    sunY: Float,
+    showPath: Boolean,
+    showBirds: Boolean,
+    mood: SunMood?,
+    sunScale: Float,
+    time: Float,
+) {
     val w = size.width
     val h = size.height
     drawRect(Brush.verticalGradient(listOf(Color(0xFFD5ECEE), Color(0xFFF4F1D8), Color(0xFFF7EFCF))))
 
     val sun = Offset(w * sunX, h * sunY)
-    val r = minOf(w, h) * if (w > h * 1.4f) 0.2f else 0.15f
-    drawCircle(Color(0xFFFBEFC6).copy(alpha = 0.7f), radius = r * 1.55f, center = sun)
-    drawCircle(Palette.Sunlight, radius = r, center = sun)
+    val r = minOf(w, h) * (if (w > h * 1.4f) 0.2f else 0.15f) * sunScale
+    if (mood != null) {
+        drawSunCharacter(sun, r, mood, time)
+    } else {
+        drawCircle(Color(0xFFFBEFC6).copy(alpha = 0.7f), radius = r * 1.55f, center = sun)
+        drawCircle(Palette.Sunlight, radius = r, center = sun)
+    }
 
     if (showBirds) {
         val bird = { x: Float, y: Float, s: Float ->
@@ -310,6 +328,7 @@ private fun DrawScope.drawLandscape(sunX: Float, sunY: Float, showPath: Boolean,
     hill(Color(0xFF4F8C6F), 0.84f, 0.30f, 0.74f, 0.70f, 0.92f, 0.76f)
 
     if (showPath) drawWindingPath(w, h)
+    if (mood == SunMood.Cheer) drawConfetti(time)
     // Grass tufts
     val tuft = Color(0xFF8DBB9C)
     listOf(0.84f to 0.86f, 0.9f to 0.88f).forEach { (x, y) ->
