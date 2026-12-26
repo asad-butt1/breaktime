@@ -43,7 +43,7 @@ class NarrowPhoneTest {
 
     @Test fun home() = shot("s24_home") {
         Scaffold(containerColor = Palette.Parchment, bottomBar = { BottomNav(Tab.Break) {} }) { p ->
-            HomeContent("Good afternoon", 3, 30, {}, {}, 3, true, {}, {}, {}, {}, Modifier.padding(p))
+            HomeContent("Good afternoon", 3, 30, {}, {}, 3, false, {}, {}, {}, {}, Modifier.padding(p))
         }
     }
 

@@ -67,19 +67,41 @@ class ScreensTest {
 
     @Test fun s01_welcome() = shot("01_welcome") { WelcomePage({}, {}) }
     @Test fun s02_how() = shot("02_how") { HowItWorksPage({}, {}) }
-    @Test fun s03_setup() = shot("03_setup") { SetupPage(false, true, {}, {}, {}, {}, {}) }
-    @Test fun s03a_disclosure() = shot("03a_disclosure") { SetupPage(false, true, {}, {}, {}, {}, {}, consented = false) }
-    @Test fun s03b_setup_on() = shot("03b_setup_on") { SetupPage(true, true, {}, {}, {}, {}, {}) }
+    private val sampleApps = listOf("Instagram", "TikTok", "YouTube", "ChatGPT", "Snapchat", "X", "Reddit", "WhatsApp")
+        .map { InstalledApp("pkg.$it", it, null) }
+
+    @Test fun s02b_first_apps() = shot("02b_first_apps") {
+        ChooseAppsContent(sampleApps, setOf("pkg.Instagram", "pkg.TikTok"), "", {}, null, {}, {}, {}, null, onSkip = {})
+    }
+
+    // Opened by tapping Start for the first time.
+    @Test fun s03_setup() = shot("03_setup") { SetupPage(false, false, {}, {}, {}, {}, {}, pendingMinutes = 30) }
+    @Test fun s03a_disclosure() = shot("03a_disclosure") { SetupPage(false, false, {}, {}, {}, {}, {}, consented = false, pendingMinutes = 30) }
+    @Test fun s03b_setup_on() = shot("03b_setup_on") { SetupPage(true, false, {}, {}, {}, {}, {}, pendingMinutes = 30) }
+    // Opened from the reminder on the home screen, on a phone that blocks the permission at first.
+    @Test fun s03c_setup_restricted() = shot("03c_setup_restricted") { SetupPage(false, true, {}, {}, {}, {}, {}) }
 
     @Test fun s04_home() = shot("04_home") {
         Tabs(Tab.Break) { m ->
-            HomeContent("Good afternoon", 3, 30, {}, {}, 3, true, {}, {}, {}, {}, m)
+            HomeContent("Good afternoon", 3, 30, {}, {}, 3, false, {}, {}, {}, {}, m)
         }
     }
 
     @Test fun s04b_home_setup() = shot("04b_home_needs_setup") {
         Tabs(Tab.Break) { m ->
-            HomeContent("Good morning", 0, 10, {}, {}, 0, false, {}, {}, {}, {}, m)
+            HomeContent("Good morning", 0, 30, {}, {}, 0, false, {}, {}, {}, {}, m)
+        }
+    }
+
+    @Test fun s04e_home_first() = shot("04e_home_first_time") {
+        Tabs(Tab.Break) { m ->
+            HomeContent("Good morning", 0, 30, {}, {}, 2, false, {}, {}, {}, {}, m)
+        }
+    }
+
+    @Test fun s04f_home_reminder() = shot("04f_home_lock_reminder") {
+        Tabs(Tab.Break) { m ->
+            HomeContent("Good morning", 0, 30, {}, {}, 2, true, {}, {}, {}, {}, m)
         }
     }
 
@@ -139,7 +161,7 @@ class ScreensTest {
 
     @Test fun s04c_home_premium() = shot("04c_home_premium_strict") {
         Tabs(Tab.Break) { m ->
-            HomeContent("Good evening", 5, 60, {}, {}, 6, true, {}, {}, {}, {}, m, isPremium = true, strict = true)
+            HomeContent("Good evening", 5, 60, {}, {}, 6, false, {}, {}, {}, {}, m, isPremium = true, strict = true)
         }
     }
 
@@ -170,7 +192,7 @@ class ScreensTest {
     @Test fun s04d_home_premium_schedule() = shot("04d_home_premium_schedule") {
         Tabs(Tab.Break) { m ->
             HomeContent(
-                "Good evening", 5, 60, {}, {}, 6, true, {}, {}, {}, {}, m,
+                "Good evening", 5, 60, {}, {}, 6, false, {}, {}, {}, {}, m,
                 isPremium = true, strict = false, scheduleSummary = "9:00 PM – 11:00 PM · Every day",
             )
         }

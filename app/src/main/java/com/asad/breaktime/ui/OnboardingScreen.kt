@@ -68,30 +68,29 @@ import kotlinx.coroutines.delay
 
 private const val PAGES = 3
 
-/** First run: Welcome → How it works → Set up app lock. */
+/**
+ * First run: Welcome → How it works → Choose apps. The app-lock permission is asked for later,
+ * when the person taps Start for the first time and it's clear why it's needed.
+ */
 @Composable
 fun OnboardingScreen(onFinish: (lockOn: Boolean) -> Unit) {
     var page by rememberSaveable { mutableIntStateOf(0) }
     BackHandler(enabled = page > 0) { page-- }
-    val setup = rememberSetupState()
     val context = LocalContext.current
+    val finish = { onFinish(BlockerService.isEnabled(context)) }
     LaunchedEffect(page) {
-        Analytics.screen(context, listOf("welcome", "how_it_works", "setup")[page.coerceAtMost(2)])
+        Analytics.screen(context, listOf("welcome", "how_it_works", "choose_apps")[page.coerceAtMost(2)])
     }
 
     when (page) {
         0 -> WelcomePage(onNext = { page = 1 }, onSkip = { page = 2 })
         1 -> HowItWorksPage(onBack = { page = 0 }, onNext = { page = 2 })
-        else -> SetupPage(
-            lockOn = setup.lockOn,
-            restricted = setup.restricted,
-            onOpenAccessibility = setup.openAccessibility,
-            onOpenAppInfo = setup.openAppInfo,
+        else -> AppsScreen(
+            Modifier.background(Palette.Parchment).statusBarsPadding().navigationBarsPadding(),
+            onDone = finish,
+            onPremium = null,
             onBack = { page = 1 },
-            onDone = { onFinish(setup.lockOn) },
-            onLater = { onFinish(setup.lockOn) },
-            consented = setup.consented,
-            onConsent = setup.consent,
+            onSkip = finish,
         )
     }
 }
@@ -239,26 +238,28 @@ fun SetupPage(
     onBack: () -> Unit,
     onDone: () -> Unit,
     onLater: () -> Unit,
-    inOnboarding: Boolean = true,
     consented: Boolean = true,
     onConsent: () -> Unit = {},
+    /** Set when the person came here by tapping Start: the break they're waiting to begin, in minutes. */
+    pendingMinutes: Int? = null,
 ) {
+    val breakName = pendingMinutes?.let { "${formatDuration(it)} break" }
     OnboardingFrame(
-        pageIndex = if (inOnboarding) 2 else null,
+        pageIndex = null,
         onBack = onBack,
         bottom = {
             // While the permission explanation is showing, its own two buttons are the only choices.
-            if (consented || lockOn) {
-                PrimaryButton(if (inOnboarding) "Get started" else "Done", onDone)
-                if (!lockOn && inOnboarding) {
-                    TextButton(onClick = onLater, modifier = Modifier.fillMaxWidth()) {
-                        Text("I'll do this later", style = MaterialTheme.typography.labelLarge, color = Palette.DeepPine)
-                    }
+            if (lockOn) {
+                PrimaryButton(if (breakName != null) "Start my $breakName" else "Done", onDone)
+            } else if (consented) {
+                PrimaryButton("Open phone settings", onOpenAccessibility, showArrow = true)
+                TextButton(onClick = onLater, modifier = Modifier.fillMaxWidth()) {
+                    Text("Not now", style = MaterialTheme.typography.labelLarge, color = Palette.DeepPine)
                 }
             }
         },
     ) {
-        SetupContent(lockOn, restricted, onOpenAccessibility, onOpenAppInfo, consented, onConsent, onLater)
+        SetupContent(lockOn, restricted, onOpenAccessibility, onOpenAppInfo, consented, onConsent, onLater, breakName)
     }
 }
 
@@ -272,8 +273,13 @@ fun SetupContent(
     consented: Boolean = true,
     onConsent: () -> Unit = {},
     onDecline: () -> Unit = {},
+    breakName: String? = null,
 ) {
-    ScreenTitle("Set up app lock", "One quick permission lets BreakTime pause the apps you choose.")
+    when {
+        breakName == null -> ScreenTitle("Set up app lock", "One quick permission lets BreakTime pause the apps you choose.")
+        lockOn -> ScreenTitle("You're ready", "Your $breakName can start now.")
+        else -> ScreenTitle("One last step", "Turn on app lock once, and your $breakName can start.")
+    }
     Spacer(Modifier.height(16.dp))
     if (lockOn) {
         LockOnCard()
@@ -311,9 +317,9 @@ fun SetupContent(
             Triple("Turn on the app lock", "Go back to Accessibility and switch on BreakTime app lock.", "Open Accessibility" to onOpenAccessibility),
         )
     } else {
-        // Both steps happen on the same Settings screen, so only the first one gets a button.
+        // Both steps happen on the same Settings screen, opened by the big button at the bottom.
         listOf<Triple<String, String, Pair<String, () -> Unit>?>>(
-            Triple("Find BreakTime", "Tap the button below, then Installed apps → BreakTime app lock.", "Open Accessibility" to onOpenAccessibility),
+            Triple("Find BreakTime", "Tap the button below, then Installed apps → BreakTime app lock.", null),
             Triple("Turn on the app lock", "Switch it on, then tap Allow. BreakTime opens again by itself.", null),
         )
     }

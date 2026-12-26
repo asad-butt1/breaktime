@@ -34,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -76,7 +77,13 @@ private val SUGGESTED = listOf(
 )
 
 @Composable
-fun AppsScreen(modifier: Modifier = Modifier, onDone: () -> Unit, onPremium: () -> Unit) {
+fun AppsScreen(
+    modifier: Modifier = Modifier,
+    onDone: () -> Unit,
+    onPremium: (() -> Unit)?,
+    onBack: () -> Unit = onDone,
+    onSkip: (() -> Unit)? = null,
+) {
     val context = LocalContext.current
     val store = remember { BreakStore.get(context) }
     val version by store.changes.collectAsState()
@@ -125,11 +132,12 @@ fun AppsScreen(modifier: Modifier = Modifier, onDone: () -> Unit, onPremium: () 
                 store.lockedApps = locked + pkg
             }
         },
-        onBack = onDone,
+        onBack = onBack,
         onDone = onDone,
         onPremium = onPremium,
         modifier = modifier,
         isPremium = limit == Int.MAX_VALUE,
+        onSkip = onSkip,
     )
 }
 
@@ -143,9 +151,11 @@ fun ChooseAppsContent(
     onToggle: (String) -> Unit,
     onBack: () -> Unit,
     onDone: () -> Unit,
-    onPremium: () -> Unit,
+    onPremium: (() -> Unit)?,
     modifier: Modifier = Modifier,
     isPremium: Boolean = false,
+    /** First run only: lets people look around before choosing. */
+    onSkip: (() -> Unit)? = null,
 ) {
     val limit = BreakStore.FREE_APP_LIMIT
     Column(modifier.fillMaxSize().padding(horizontal = 20.dp)) {
@@ -154,7 +164,7 @@ fun ChooseAppsContent(
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Palette.DeepPine)
             }
             Spacer(Modifier.weight(1f))
-            StatusLabel(if (isPremium) "Premium" else "Free plan")
+            StatusLabel(if (onSkip != null) "3 of 3" else if (isPremium) "Premium" else "Free plan")
         }
         ScreenTitle("Choose apps to lock", "Pick the apps you'd like to pause.")
         Spacer(Modifier.height(14.dp))
@@ -227,7 +237,7 @@ fun ChooseAppsContent(
             }
         }
 
-        if (isPremium) Spacer(Modifier.height(12.dp)) else Row(
+        if (isPremium || onPremium == null) Spacer(Modifier.height(12.dp)) else Row(
             Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onPremium)
@@ -245,6 +255,11 @@ fun ChooseAppsContent(
             onDone,
             enabled = locked.isNotEmpty(),
         )
+        if (onSkip != null) {
+            TextButton(onClick = onSkip, modifier = Modifier.fillMaxWidth()) {
+                Text("Skip for now", style = MaterialTheme.typography.labelLarge, color = Palette.DeepPine)
+            }
+        }
         Spacer(Modifier.height(12.dp))
     }
 }

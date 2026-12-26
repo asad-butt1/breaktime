@@ -26,6 +26,7 @@ import com.asad.breaktime.data.Analytics
 import androidx.compose.runtime.LaunchedEffect
 import com.asad.breaktime.data.Billing
 import com.asad.breaktime.data.BreakStore
+import com.asad.breaktime.service.BlockerService
 import com.asad.breaktime.service.BreakScheduler
 
 private enum class Overlay { None, Setup, Premium, Schedules }
@@ -71,9 +72,15 @@ private fun MainApp(store: BreakStore) {
     val version by store.changes.collectAsState()
     var tab by rememberSaveable { mutableStateOf(Tab.Break) }
     var overlay by rememberSaveable { mutableStateOf(Overlay.None) }
+    // True while someone who tapped Start is finishing the missing steps (apps, then app lock).
+    var startPending by rememberSaveable { mutableStateOf(false) }
     val celebrate = remember(version) { store.pendingCelebration }
 
-    BackHandler(enabled = overlay != Overlay.None) { overlay = Overlay.None }
+    val closeOverlay = {
+        overlay = Overlay.None
+        startPending = false
+    }
+    BackHandler(enabled = overlay != Overlay.None) { closeOverlay() }
 
     val screenName = when {
         celebrate > 0 -> "break_complete"
@@ -113,10 +120,15 @@ private fun MainApp(store: BreakStore) {
                 restricted = setup.restricted,
                 onOpenAccessibility = setup.openAccessibility,
                 onOpenAppInfo = setup.openAppInfo,
-                onBack = { overlay = Overlay.None },
-                onDone = { overlay = Overlay.None },
-                onLater = { overlay = Overlay.None },
-                inOnboarding = false,
+                onBack = closeOverlay,
+                onDone = {
+                    val start = startPending
+                    closeOverlay()
+                    tab = Tab.Break
+                    if (start && !store.isBreakActive()) startChosenBreak(context, store)
+                },
+                onLater = closeOverlay,
+                pendingMinutes = if (startPending) store.lastMinutes else null,
                 consented = setup.consented,
                 onConsent = setup.consent,
             )
@@ -159,7 +171,12 @@ private fun MainApp(store: BreakStore) {
         }
         else -> Scaffold(
             containerColor = Palette.Parchment,
-            bottomBar = { BottomNav(tab) { tab = it } },
+            bottomBar = {
+                BottomNav(tab) {
+                    tab = it
+                    startPending = false
+                }
+            },
         ) { padding ->
             val modifier = Modifier
                 .fillMaxSize()
@@ -172,10 +189,26 @@ private fun MainApp(store: BreakStore) {
                     onSetup = { overlay = Overlay.Setup },
                     onPremium = { overlay = Overlay.Premium },
                     onSchedules = { overlay = Overlay.Schedules },
+                    onStartNeeds = { need ->
+                        startPending = true
+                        if (need == StartNeed.Apps) tab = Tab.Apps else overlay = Overlay.Setup
+                    },
                 )
                 Tab.Apps -> AppsScreen(
                     modifier,
-                    onDone = { tab = Tab.Break },
+                    onDone = {
+                        tab = Tab.Break
+                        // Came here from Start: carry on to the app lock if that's still missing.
+                        if (startPending && missingForStart(store.lockedApps.size, BlockerService.isEnabled(context)) == StartNeed.Lock) {
+                            overlay = Overlay.Setup
+                        } else {
+                            startPending = false
+                        }
+                    },
+                    onBack = {
+                        tab = Tab.Break
+                        startPending = false
+                    },
                     onPremium = { overlay = Overlay.Premium },
                 )
                 Tab.Progress -> HistoryScreen(modifier)
