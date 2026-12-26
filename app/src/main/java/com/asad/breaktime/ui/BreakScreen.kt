@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import com.asad.breaktime.data.Ads
+import com.asad.breaktime.data.Analytics
 import com.asad.breaktime.data.BreakStore
 import com.asad.breaktime.data.Tips
 import com.asad.breaktime.service.BlockerService
@@ -80,6 +81,22 @@ import java.util.Date
 private val PRESETS = listOf(15, 30, 45, 60, 120)
 private const val MAX_MINUTES = 12 * 60
 
+/** What still has to be done before a break can start. */
+enum class StartNeed { Apps, Lock }
+
+fun missingForStart(lockedCount: Int, lockOn: Boolean): StartNeed? = when {
+    lockedCount == 0 -> StartNeed.Apps
+    !lockOn -> StartNeed.Lock
+    else -> null
+}
+
+/** Starts a break of the length chosen on the home screen (after an ad, if ads are on). */
+fun startChosenBreak(context: Context, store: BreakStore) {
+    val start = { BreakScheduler.startBreak(context, store.lastMinutes) }
+    val activity = context.findActivity()
+    if (activity != null) Ads.showBreakStartAd(activity) { start() } else start()
+}
+
 /** Break tab: pick a length and start, or watch the current break. */
 @Composable
 fun BreakScreen(
@@ -88,6 +105,8 @@ fun BreakScreen(
     onSetup: () -> Unit,
     onPremium: () -> Unit,
     onSchedules: () -> Unit = {},
+    /** Start was tapped, but apps or the app lock are still missing. */
+    onStartNeeds: (StartNeed) -> Unit = {},
 ) {
     val context = LocalContext.current
     val store = remember { BreakStore.get(context) }
@@ -108,6 +127,7 @@ fun BreakScreen(
     val lockedCount = remember(version) { store.lockedApps.size }
     val streak = remember(version) { store.currentStreak() }
     val premium = remember(version) { store.isPremium }
+    val consented = remember(version) { store.accessibilityConsent }
     val strict = remember(version) { store.strictMode }
     val scheduleSummary = remember(version) {
         val on = store.schedules.filter { it.enabled }
@@ -155,7 +175,9 @@ fun BreakScreen(
             onMinutesChange = setMinutes,
             onCustom = { showCustom = true },
             lockedCount = lockedCount,
-            lockOn = lockOn,
+            // A new person is asked for the lock when they tap Start. The reminder is for someone who
+            // began setting it up, or whose schedules need it.
+            showLockReminder = !lockOn && (consented || scheduleSummary != null),
             onSetup = onSetup,
             onPickApps = onPickApps,
             onPremium = onPremium,
@@ -165,12 +187,11 @@ fun BreakScreen(
             scheduleSummary = scheduleSummary,
             onSchedules = onSchedules,
             onStart = {
-                val start = {
-                    BreakScheduler.startBreak(context, minutes)
-                    now = System.currentTimeMillis()
-                }
-                val activity = context.findActivity()
-                if (activity != null) Ads.showBreakStartAd(activity) { start() } else start()
+                // Checked again right now, so a lock switched off a moment ago is noticed.
+                val need = missingForStart(store.lockedApps.size, BlockerService.isEnabled(context))
+                Analytics.track(context, "start_tapped", mapOf("missing" to (need?.name?.lowercase() ?: "nothing")))
+                store.lastMinutes = minutes
+                if (need != null) onStartNeeds(need) else startChosenBreak(context, store)
             },
             modifier = modifier,
         )
@@ -207,7 +228,7 @@ fun HomeContent(
     onMinutesChange: (Int) -> Unit,
     onCustom: () -> Unit,
     lockedCount: Int,
-    lockOn: Boolean,
+    showLockReminder: Boolean,
     onSetup: () -> Unit,
     onPickApps: () -> Unit,
     onPremium: () -> Unit,
@@ -245,18 +266,18 @@ fun HomeContent(
             )
             Spacer(Modifier.height(16.dp))
 
-            if (!lockOn) {
-                Notice(
-                    text = "Turn on app lock so BreakTime can pause your apps.",
-                    action = "Set up",
-                    onClick = onSetup,
-                )
-                Spacer(Modifier.height(12.dp))
-            } else if (lockedCount == 0) {
+            if (lockedCount == 0) {
                 Notice(
                     text = "Choose which apps to pause during a break.",
                     action = "Choose apps",
                     onClick = onPickApps,
+                )
+                Spacer(Modifier.height(12.dp))
+            } else if (showLockReminder) {
+                Notice(
+                    text = "Turn on app lock so BreakTime can pause your apps.",
+                    action = "Set up",
+                    onClick = onSetup,
                 )
                 Spacer(Modifier.height(12.dp))
             }
@@ -334,7 +355,6 @@ fun HomeContent(
         PrimaryButton(
             "Start ${formatDuration(minutes)} break",
             onStart,
-            enabled = lockOn && lockedCount > 0,
         )
         Spacer(Modifier.height(12.dp))
     }

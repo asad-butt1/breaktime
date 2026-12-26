@@ -103,7 +103,7 @@ class StoreShotsTest {
     }
 
     @Test fun home() = shot("store_1_home") {
-        Tabs(Tab.Break) { m -> HomeContent("Good afternoon", 5, 45, {}, {}, 3, true, {}, {}, {}, {}, m) }
+        Tabs(Tab.Break) { m -> HomeContent("Good afternoon", 5, 45, {}, {}, 3, false, {}, {}, {}, {}, m) }
     }
 
     @Test fun locked() = shot("store_2_locked") {
