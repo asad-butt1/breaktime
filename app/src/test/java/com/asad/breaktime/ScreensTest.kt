@@ -75,7 +75,7 @@ class ScreensTest {
     }
 
     // Opened by tapping Start for the first time.
-    @Test fun s03_setup() = shot("03_setup") { SetupPage(false, false, {}, {}, {}, {}, {}, pendingMinutes = 30) }
+    @Test fun s03_setup() = shot("03_setup") { SetupPage(false, false, {}, {}, {}, {}, {}, pendingMinutes = 30, guideAt = 3.5f) }
     @Test fun s03a_disclosure() = shot("03a_disclosure") { SetupPage(false, false, {}, {}, {}, {}, {}, consented = false, pendingMinutes = 30) }
     @Test fun s03b_setup_on() = shot("03b_setup_on") { SetupPage(true, false, {}, {}, {}, {}, {}, pendingMinutes = 30) }
     // Opened from the reminder on the home screen, on a phone that blocks the permission at first.

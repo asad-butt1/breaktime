@@ -16,6 +16,7 @@ import com.asad.breaktime.ui.BreakTimeTheme
 import com.asad.breaktime.ui.HomeContent
 import com.asad.breaktime.ui.Palette
 import com.asad.breaktime.ui.PremiumContent
+import com.asad.breaktime.ui.SetupPage
 import com.asad.breaktime.ui.Tab
 import org.junit.Rule
 import org.junit.Test
@@ -45,6 +46,10 @@ class NarrowPhoneTest {
         Scaffold(containerColor = Palette.Parchment, bottomBar = { BottomNav(Tab.Break) {} }) { p ->
             HomeContent("Good afternoon", 3, 30, {}, {}, 3, false, {}, {}, {}, {}, Modifier.padding(p))
         }
+    }
+
+    @Test fun setup() = shot("s24_setup") {
+        SetupPage(false, false, {}, {}, {}, {}, {}, pendingMinutes = 30, guideAt = 7.3f)
     }
 
     @Test fun premium() = shot("s24_premium") {

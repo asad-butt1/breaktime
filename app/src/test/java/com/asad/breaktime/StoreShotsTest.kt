@@ -40,7 +40,7 @@ import java.lang.reflect.Proxy
  * Writes full-resolution PNGs (Paparazzi's normal output is scaled down).
  * Uses reflection because java.awt isn't on the Android unit-test compile classpath.
  */
-private class FullResHandler(private val dir: File) : SnapshotHandler {
+internal class FullResHandler(private val dir: File) : SnapshotHandler {
     override fun newFrameHandler(snapshot: Snapshot, frameCount: Int, fps: Int): SnapshotHandler.FrameHandler {
         val out = File(dir, "${snapshot.name}.png")
         return Proxy.newProxyInstance(
