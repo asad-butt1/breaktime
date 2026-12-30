@@ -70,8 +70,11 @@ fun BreakCompleteContent(minutes: Int, streak: Int, onAnother: () -> Unit, onDon
                     .fillMaxWidth()
                     .height(240.dp)
                     .clip(RoundedCornerShape(24.dp)),
-                sunX = 0.6f,
-                sunY = 0.32f,
+                sunX = 0.5f,
+                sunY = 0.4f,
+                showBirds = false,
+                mood = SunMood.Cheer,
+                sunScale = 1.25f,
             ) {
                 Text(
                     "${formatDuration(minutes).uppercase()} FOR YOU",

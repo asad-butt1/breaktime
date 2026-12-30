@@ -162,7 +162,7 @@ fun LockedAppContent(
             Spacer(Modifier.height(20.dp))
             CountdownRing(fraction, remaining)
             Spacer(Modifier.height(24.dp))
-            TipCard("Instead, try this", tip)
+            TipCard("Instead, try this", tip, mood = SunMood.Hello)
         }
         Spacer(Modifier.height(12.dp))
         PrimaryButton("Back to my break", onBack)

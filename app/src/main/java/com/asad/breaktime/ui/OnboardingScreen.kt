@@ -157,6 +157,9 @@ fun WelcomePage(onNext: () -> Unit, onSkip: () -> Unit) {
                 .fillMaxWidth()
                 .aspectRatio(1f)
                 .clip(RoundedCornerShape(24.dp)),
+            sunX = 0.52f,
+            mood = SunMood.Hello,
+            sunScale = 1.4f,
         ) {
             Text(
                 "A LITTLE ROOM TO BREATHE",
